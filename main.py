@@ -53,7 +53,7 @@ def main() -> int:
     print(f"  sql statements run    : {len(final.get('sql_queries', []))}")
     print(f"  policy cited          : {final.get('policy_version_cited')}")
     print(f"  verification          : {final.get('verification_status')} "
-          f"(retries={final.get('retries')})")
+          f"(retries={final.get('retries')}, draft_source={final.get('draft_source', 'mock')})")
     if final.get("verification_mismatches"):
         for mm in final["verification_mismatches"]:
             print(f"    - {mm}")

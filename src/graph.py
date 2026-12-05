@@ -220,24 +220,50 @@ def commentary_drafter(state: RiskState) -> dict[str, Any]:
     if not thresholds or version == "none":
         return _refusal("No authoritative policy thresholds retrieved; refusing to draft.")
 
-    # Live LLM attempt (exact-number prompt); any failure -> deterministic mock.
-    live = generate_structured_json(
-        "Draft RiskCommentary JSON with EXACT numbers from:\nMETRICS:\n"
+    # Live LLM attempt (exact-number prompt + JSON schema + 1 repair retry).
+    # Any failure -> deterministic mock. draft_source records what REALLY wrote it.
+    schema = RiskCommentary.model_json_schema()
+    base_prompt = (
+        "Draft a RiskCommentary JSON object with EXACT numbers from:\nMETRICS:\n"
         + json.dumps(metrics, indent=1)[:6000]
         + "\nTHRESHOLDS:\n" + json.dumps(thresholds)
         + f"\nPOLICY VERSION: {version}\n"
-        + "Copy every dollar/percent value character-for-character. If evidence were missing, "
-        + 'return {"refusal": true, "refusal_reason": "..."}.'
+        + "JSON SCHEMA (types are mandatory - policy_breaches, recommendations and "
+        + "numbers_cited MUST be arrays, refusal MUST be boolean):\n"
+        + json.dumps(schema)[:4000]
+        + "\nCopy every dollar/percent value character-for-character. "
+        + "Write every percentage with a % sign (e.g. 14.87%) and every "
+        + "quarter-over-quarter move with a pp suffix (e.g. -0.12pp). "
+        + "If evidence were missing, return "
+        + '{"refusal": true, "refusal_reason": "...", "policy_version": "none", '
+        + '"executive_summary": "", "sector_concentration_analysis": "", '
+        + '"delinquency_analysis": "", "limit_utilization_analysis": "", '
+        + '"policy_breaches": [], "recommendations": [], "numbers_cited": []}.'
     )
-    if live:
+    live = generate_structured_json(base_prompt)
+    if live is not None:
         try:
-            rc = RiskCommentary(**live)
-            d = rc.model_dump()
-            if not d.get("refusal"):
-                return {"draft": d, "draft_text": _render(d)}
-        except Exception:  # noqa: BLE001, S110 - any live-LLM failure falls back to mock
-            pass  # fall through to mock
-    return _mock_draft(metrics, thresholds, version)
+            d = RiskCommentary(**live).model_dump()
+        except Exception as first_err:  # noqa: BLE001 - one repair retry, then mock fallback
+            live = generate_structured_json(
+                base_prompt + "\nYour previous reply failed validation with this error:\n"
+                + str(first_err)[:800]
+                + "\nFix ONLY the schema violations, keep all numbers identical, "
+                + "return ONLY the corrected JSON."
+            )
+            d = None
+            if live is not None:
+                try:
+                    d = RiskCommentary(**live).model_dump()
+                except Exception:  # noqa: BLE001 - repair failed, fall through to mock
+                    d = None  # fall through to mock
+        else:
+            pass
+        if d is not None and not d.get("refusal"):
+            return {"draft": d, "draft_text": _render(d), "draft_source": "live"}
+    mock = _mock_draft(metrics, thresholds, version)
+    mock["draft_source"] = "mock"
+    return {**mock, "draft_source": "mock"}
 
 
 # ---------------------------------------------------------------- Node 5
@@ -315,5 +341,6 @@ def run_analysis(
         "retries": final.get("retries", 0),
         "draft_text": final.get("draft_text", ""),
         "llm_mode": f"{cfg['provider']}/{cfg['model']}",
+        "draft_source": final.get("draft_source", "mock"),
     }, path=audit_path)
     return final

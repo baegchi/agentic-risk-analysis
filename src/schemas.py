@@ -18,6 +18,7 @@ class RiskState(TypedDict, total=False):
     policy_thresholds: dict[str, float]
     draft: dict[str, Any]
     draft_text: str
+    draft_source: str
     verification_status: Literal["PENDING", "PASSED", "FAILED"]
     verification_mismatches: list[str]
     retries: int

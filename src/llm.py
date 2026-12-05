@@ -19,7 +19,7 @@ def llm_config() -> dict[str, str]:
     if provider not in ("openai", "gemini"):
         provider = "openai" if has_openai else "gemini"
     model = os.getenv("LLM_MODEL", "").strip() or (
-        "gpt-4o-mini" if provider == "openai" else "gemini-1.5-flash"
+        "gpt-4o-mini" if provider == "openai" else "gemini-3.5-flash-lite"
     )
     return {"mode": "live", "provider": provider, "model": model}
 
@@ -48,18 +48,20 @@ def generate_structured_json(prompt: str) -> dict[str, Any] | None:
 
             return _json.loads(resp.choices[0].message.content or "{}")
         elif cfg["provider"] == "gemini":
-            import google.generativeai as genai  # type: ignore
+            from google import genai as _genai
 
-            genai.configure(api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
-            model = genai.GenerativeModel(cfg["model"])
-            resp = model.generate_content(
-                prompt + "\n\nReturn ONLY valid JSON. Copy numbers exactly, no rounding changes.",
-                generation_config={"temperature": 0},
+            client = _genai.Client(
+                api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+            )
+            resp = client.models.generate_content(
+                model=cfg["model"],
+                contents=prompt + "\n\nReturn ONLY valid JSON. Copy numbers exactly, no rounding changes.",
+                config={"temperature": 0},
             )
             import json as _json
             import re as _re
 
-            m = _re.search(r"\{.*\}", resp.text, _re.DOTALL)
+            m = _re.search(r"\{.*\}", resp.text or "", _re.DOTALL)
             return _json.loads(m.group(0)) if m else None
     except Exception:  # noqa: BLE001 - any live-LLM failure returns None -> mock
         return None

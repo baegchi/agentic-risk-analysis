@@ -24,6 +24,7 @@ class AuditTrace(BaseModel):
     retries: int = 0
     draft_text: str = ""
     llm_mode: str = "mock"
+    draft_source: str = Field(default="mock", description="Which drafter really wrote the text: live or mock")
 
 
 def log_run(trace: dict[str, Any], path: str | Path | None = None) -> Path:

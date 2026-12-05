@@ -14,7 +14,7 @@ List = list
 Tuple = tuple
 
 _MONEY_RE = re.compile(r"\$\s?(\d[\d,]*\.?\d*)")
-_PCT_RE = re.compile(r"(-?\d[\d,]*\.?\d*)\s*(?:%|pp\b)")
+_PCT_RE = re.compile(r"(-?\d[\d,]*\.?\d*)\s*(?:%|pp\b|percentage points?\b)")
 _NUM_RE = re.compile(r"\d[\d,]*\.?\d*")
 
 
