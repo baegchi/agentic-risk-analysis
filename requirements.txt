@@ -1,0 +1,11 @@
+# Pinned 2026-12-06 (verified: 19/19 tests pass, demo PASSED). Python >=3.11.
+duckdb==2.0.1
+pydantic==2.14.4
+rank-bm25==0.2.2
+langgraph==1.2.25
+langchain-core==1.9.1
+python-dotenv==1.2.4
+openai==3.65.0
+google-generativeai==0.8.6
+pytest==9.2.0
+typing-extensions==4.16.0

@@ -1,0 +1,26 @@
+[project]
+name = "agentic-risk-analysis"
+version = "1.0.0"
+description = "Agentic Risk Analysis & Automated Commentary System for Capital Risk Analytics"
+requires-python = ">=3.11"
+dependencies = [
+  "langgraph>=1.2",
+  "langchain-core>=0.3",
+  "duckdb>=1.0",
+  "pydantic>=2.0",
+  "rank-bm25>=0.2.2",
+  "python-dotenv>=1.0",
+  "openai>=1.0",
+  "google-generativeai>=0.8",
+  "pytest>=8.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
